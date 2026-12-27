@@ -27,7 +27,8 @@ resource "aws_subnet" "public_subnets" {
   cidr_block        = each.value
 
   tags = {
-    Name = "private-subnet-${each.key}"
+    Name = "public-subnet-${each.key}"
+    # Name must use capital N
   }
 }
 
@@ -39,7 +40,7 @@ resource "aws_subnet" "private_subnets" {
   cidr_block        = each.value
 
   tags = {
-    Name = "public-subnet-${each.key}"
+    Name = "private-subnet-${each.key}"
   }
 }
 
@@ -64,6 +65,7 @@ resource "aws_eip" "nat_gw_ip" {
 resource "aws_nat_gateway" "nat_gw" {
   allocation_id = aws_eip.nat_gw_ip.id
   subnet_id     = aws_subnet.public_subnets[local.azs[0]].id
+  #subnets were created with for_each, so they're looked up by AZ name, not by number.
 
   tags = {
     Name = "${var.project_name}-nat-gw"
@@ -73,3 +75,68 @@ resource "aws_nat_gateway" "nat_gw" {
   depends_on = [aws_internet_gateway.internet_gw]
 }
 
+#6. creating route table for the public subnets
+resource "aws_route_table" "public_subnet_rt" {
+  vpc_id = aws_vpc.main_vpc.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.internet_gw.id
+    # a local VPC route is automatically added to every route table by default
+  }
+
+  tags = {
+    Name = "public-subnet-rt"
+  }
+}
+
+resource "aws_route_table_association" "public_rt_association" {
+  for_each       = aws_subnet.public_subnets
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.public_subnet_rt.id
+}
+
+#7. creating route table for the private subnets
+resource "aws_route_table" "private_subnet_rt" {
+  vpc_id = aws_vpc.main_vpc.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_nat_gateway.nat_gw.id
+    # a local VPC route is automatically added to every route table by default
+  }
+
+  tags = {
+    Name = "private-subnet-rt"
+  }
+}
+
+resource "aws_route_table_association" "private_rt_association" {
+  for_each       = aws_subnet.private_subnets
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.private_subnet_rt.id
+}
+
+resource "aws_security_group" "cloudshell_sg" {
+  name        = "cloudshell-sg"
+  description = "communication with cloudshell"
+  vpc_id      = aws_vpc.main_vpc.id
+
+  tags = {
+    Name = "cloudshell-sg"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "inbound_rule_self" {
+  security_group_id            = aws_security_group.cloudshell_sg.id
+  referenced_security_group_id = aws_security_group.cloudshell_sg.id
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
+}
+
+resource "aws_vpc_security_group_egress_rule" "allow_all_outbound" {
+  security_group_id = aws_security_group.cloudshell_sg.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = -1
+}
