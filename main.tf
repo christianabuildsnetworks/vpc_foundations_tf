@@ -27,7 +27,7 @@ resource "aws_subnet" "public_subnets" {
   cidr_block        = each.value
 
   tags = {
-    name = "private-subnet-${each.key}"
+    Name = "private-subnet-${each.key}"
   }
 }
 
@@ -39,6 +39,6 @@ resource "aws_subnet" "private_subnets" {
   cidr_block        = each.value
 
   tags = {
-    name = "public-subnet-${each.key}"
+    Name = "public-subnet-${each.key}"
   }
 }
