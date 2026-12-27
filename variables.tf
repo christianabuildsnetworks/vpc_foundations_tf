@@ -9,3 +9,9 @@ variable "project_name" {
   type        = string
   default     = "chris-builds"
 }
+
+variable "vpc_cidr" {
+  description = "vpc cidr range"
+  type        = string
+  default     = "10.0.0.0/16"
+}
