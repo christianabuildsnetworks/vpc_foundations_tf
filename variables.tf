@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "project_name" {
   description = "prefix for naming resources"
   type        = string
-  default     = "chris-builds"
+  default     = "christiana-builds-networks"
 }
 
 variable "vpc_cidr" {

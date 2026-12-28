@@ -35,7 +35,7 @@ The following variables can be changed in `variables.tf` or passed with `-var`:
 | Variable | Description | Default |
 |---|---|---|
 | `aws_region` | AWS region for deployment | `eu-west-2` |
-| `project_name` | Prefix used in resource names and tags | `chris-builds` |
+| `project_name` | Prefix used in resource names and tags | `christiana-builds-networks` |
 | `vpc_cidr` | CIDR range for the VPC | `10.0.0.0/16` |
 
 After deployment, Terraform exposes the VPC resource ID through the `vpc_arn` output.
