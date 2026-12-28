@@ -17,7 +17,13 @@ locals {
   azs             = slice(data.aws_availability_zones.available.names, 0, 2)
   public_subnets  = { for i, az in local.azs : az => cidrsubnet(var.vpc_cidr, 8, i) }
   private_subnets = { for i, az in local.azs : az => cidrsubnet(var.vpc_cidr, 8, i + 10) }
+# the map for public subnets looks like this 
+# {
+#   "eu-west-2a" = "10.0.0.0/24"
+#   "eu-west-2b" = "10.0.1.0/24"
+# }
 }
+
 
 #2. creating public subnets
 resource "aws_subnet" "public_subnets" {
